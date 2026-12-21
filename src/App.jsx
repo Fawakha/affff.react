@@ -15,6 +15,8 @@ function App() {
   const [wear, setWear] = useState('')
   const [price, setPrice] = useState('')
 
+  const [errorMessage, setErrorMessage] = useState('')
+
   function startEdit(item) {
     setEditingId(item.id)
     setEditName(item.name);
@@ -36,13 +38,20 @@ function App() {
     })
       .then(res => {
         if (res.ok) {
-          loadItems('All')
-          setEditingId(null)
+          setErrorMessage('');
+          loadItems('All');
+          setEditingId(null);
+          return;
         }
-      })
-      .catch(err => console.error('Помилка оновлення', err))
-  }
 
+        return res.text().then(serverText => {
+          setErrorMessage(serverText || `Помилка сервера: ${res.status}`)
+        });
+      })
+      .catch(() => {
+        setErrorMessage('Помилка мережі. Перевірте підключення до Інтернету.')
+      });
+  }
   function loadItems(type) {
     fetch(`http://localhost:5284/inventory/${type}`)
       .then(response => response.json())
@@ -144,7 +153,13 @@ function App() {
         ></input>
         <button type="submit"> Додати зброю</button>
       </form>
-
+      {
+        errorMessage &&
+        <div className="error-message">
+          <span>{errorMessage}</span>
+          <button onClick={() => setErrorMessage('')}>Закрити</button>
+        </div>
+      }
 
       <div className="inventory-container">
         {items.map(item => (
